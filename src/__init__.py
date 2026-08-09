@@ -1,0 +1,1 @@
+"""Selection Translator desktop application."""

@@ -1,0 +1,14 @@
+.venv/
+build/
+dist/
+__pycache__/
+*.py[cod]
+*.spec.bak
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+*.tmp
+SETUP_COMPLETE.txt
+SETUP_ERROR.txt
+MODEL_TEST_RESULT.json
