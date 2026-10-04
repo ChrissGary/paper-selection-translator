@@ -1,0 +1,209 @@
+{
+  "created_utc": "2026-10-04T12:21:01.787951+00:00",
+  "ollama": {
+    "version": "0.32.6"
+  },
+  "repeats": 2,
+  "models": [
+    {
+      "model": "qwen3:14b",
+      "digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+      "runs": [
+        {
+          "repeat": 1,
+          "mode": "translation",
+          "case": "negation",
+          "source": "No significant difference was observed between the two groups; however, a small benefit cannot be excluded.",
+          "output": "两组之间未观察到显著差异；然而，不能排除存在微小益处的可能性。",
+          "ok": true,
+          "seconds": 0.448
+        },
+        {
+          "repeat": 1,
+          "mode": "translation",
+          "case": "association",
+          "source": "Higher biomarker levels were associated with mortality, but this observational study does not establish causality.",
+          "output": "较高的生物标志物水平与死亡率相关，但这项观察性研究并未确定因果关系。",
+          "ok": true,
+          "seconds": 0.451
+        },
+        {
+          "repeat": 1,
+          "mode": "translation",
+          "case": "numbers",
+          "source": "The signal was sampled at 250 Hz for 12 s; the threshold was 0.05 mV, not 0.5 mV.",
+          "output": "信号以250 Hz的频率采样了12秒；阈值是0.05 mV，而不是0.5 mV。",
+          "ok": true,
+          "seconds": 0.625
+        },
+        {
+          "repeat": 1,
+          "mode": "translation",
+          "case": "methods",
+          "source": "Blind source separation recovered three components from the noisy signal without using the ground-truth frequency curves.",
+          "output": "盲源分离在没有使用真实频率曲线的情况下，从噪声信号中恢复了三个成分。",
+          "ok": true,
+          "seconds": 0.457
+        },
+        {
+          "repeat": 1,
+          "mode": "analysis",
+          "case": "qualification",
+          "source": "Although the model improved sensitivity in the validation cohort, its specificity remained unchanged, suggesting that external validation is still required.",
+          "output": "译文：尽管该模型在验证队列中提高了灵敏度，但其特异性保持不变，这表明仍需要外部验证。\n主干：its specificity remained unchanged, suggesting that external validation is still required\n从句层级：1. Although the model improved sensitivity in the validation cohort, ...；2. suggesting that external validation is still required\n逻辑关系：Although 引导让步关系，说明尽管模型在灵敏度上有提升，但特异性没有变化，因此需要外部验证。\n阅读顺序：Although → 主句 → suggesting\n关键术语：sensitivity: 灵敏度，指模型正确识别阳性病例的能力；specificity: 特异性，指模型正确识别阴性病例的能力；external validation: 外部验证，指在独立数据集上对模型进行验证",
+          "ok": true,
+          "seconds": 2.991
+        },
+        {
+          "repeat": 1,
+          "mode": "analysis",
+          "case": "uncertainty",
+          "source": "The association, which persisted after adjustment for age and sex, should be interpreted cautiously because residual confounding cannot be excluded.",
+          "output": "译文：这种关联在调整年龄和性别后仍然存在，应谨慎解释，因为无法排除残余混杂因素。\n主干：The association should be interpreted cautiously\n从句层级：1. which persisted after adjustment for age and sex (修饰 association，说明关联的持续性)；2. because residual confounding cannot be excluded (说明谨慎解释的原因)\n逻辑关系：因果关系：因为无法排除残留混杂因素，所以应谨慎解释关联。\n阅读顺序：先看主句，再回看修饰 association 的定语从句，最后看原因状语从句。\n关键术语：association: 指研究中发现的某种统计学关联；residual confounding: 指在调整了已知混杂因素后，仍可能存在的未测量或未调整的混杂因素；interpreted cautiously: 提醒读者在解释结果时要谨慎，避免过度推论",
+          "ok": true,
+          "seconds": 3.193
+        },
+        {
+          "repeat": 1,
+          "mode": "terms",
+          "case": "terminology",
+          "source": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+          "output": [
+            {
+              "term": "Blind source separation",
+              "meaning": "一种在不依赖先验信息的情况下分离混合信号的技术",
+              "domain": "信号处理",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            },
+            {
+              "term": "residual confounding",
+              "meaning": "在统计分析中，未被控制的混杂因素对结果的影响",
+              "domain": "统计学",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            },
+            {
+              "term": "confidence interval",
+              "meaning": "用于估计参数真实值范围的区间",
+              "domain": "统计学",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            },
+            {
+              "term": "decomposition",
+              "meaning": "分解",
+              "domain": "科研",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            }
+          ],
+          "ok": true,
+          "seconds": 1.579
+        },
+        {
+          "repeat": 2,
+          "mode": "translation",
+          "case": "negation",
+          "source": "No significant difference was observed between the two groups; however, a small benefit cannot be excluded.",
+          "output": "两组之间未观察到显著差异；然而，不能排除存在微小益处的可能性。",
+          "ok": true,
+          "seconds": 0.445
+        },
+        {
+          "repeat": 2,
+          "mode": "translation",
+          "case": "association",
+          "source": "Higher biomarker levels were associated with mortality, but this observational study does not establish causality.",
+          "output": "较高的生物标志物水平与死亡率相关，但这项观察性研究并未确定因果关系。",
+          "ok": true,
+          "seconds": 0.429
+        },
+        {
+          "repeat": 2,
+          "mode": "translation",
+          "case": "numbers",
+          "source": "The signal was sampled at 250 Hz for 12 s; the threshold was 0.05 mV, not 0.5 mV.",
+          "output": "信号以250 Hz的频率采样了12秒；阈值是0.05 mV，而不是0.5 mV。",
+          "ok": true,
+          "seconds": 0.618
+        },
+        {
+          "repeat": 2,
+          "mode": "translation",
+          "case": "methods",
+          "source": "Blind source separation recovered three components from the noisy signal without using the ground-truth frequency curves.",
+          "output": "盲源分离在没有使用真实频率曲线的情况下，从噪声信号中恢复了三个成分。",
+          "ok": true,
+          "seconds": 0.437
+        },
+        {
+          "repeat": 2,
+          "mode": "analysis",
+          "case": "qualification",
+          "source": "Although the model improved sensitivity in the validation cohort, its specificity remained unchanged, suggesting that external validation is still required.",
+          "output": "译文：尽管该模型在验证队列中提高了灵敏度，但其特异性保持不变，这表明仍需要外部验证。\n主干：its specificity remained unchanged, suggesting that external validation is still required\n从句层级：1. Although the model improved sensitivity in the validation cohort, ...；2. suggesting that external validation is still required\n逻辑关系：Although 引导让步关系，说明尽管模型在灵敏度上有提升，但特异性没有变化，因此需要外部验证。\n阅读顺序：Although → 主句 → suggesting\n关键术语：sensitivity: 灵敏度，指模型正确识别阳性病例的能力；specificity: 特异性，指模型正确识别阴性病例的能力；external validation: 外部验证，指在独立数据集上对模型进行验证",
+          "ok": true,
+          "seconds": 2.942
+        },
+        {
+          "repeat": 2,
+          "mode": "analysis",
+          "case": "uncertainty",
+          "source": "The association, which persisted after adjustment for age and sex, should be interpreted cautiously because residual confounding cannot be excluded.",
+          "output": "译文：这种关联在调整年龄和性别后仍然存在，应谨慎解释，因为无法排除残余混杂因素。\n主干：The association should be interpreted cautiously\n从句层级：1. which persisted after adjustment for age and sex (修饰 association，说明关联的持续性)；2. because residual confounding cannot be excluded (说明谨慎解释的原因)\n逻辑关系：因果关系：因为无法排除残留混杂因素，所以应谨慎解释这种关联。\n阅读顺序：先看主句，再回看修饰 association 的定语从句，最后看原因状语从句。\n关键术语：association: 指研究中发现的某种统计学关联；residual confounding: 指在调整了已知混杂因素后，仍可能存在的未测量或未调整的混杂因素；interpreted cautiously: 提醒读者在解释结果时要保持谨慎，避免过度推论",
+          "ok": true,
+          "seconds": 3.279
+        },
+        {
+          "repeat": 2,
+          "mode": "terms",
+          "case": "terminology",
+          "source": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+          "output": [
+            {
+              "term": "Blind source separation",
+              "meaning": "一种在不依赖先验信息的情况下分离混合信号的技术",
+              "domain": "信号处理",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            },
+            {
+              "term": "residual confounding",
+              "meaning": "在统计分析中，未被控制的混杂因素对结果的影响",
+              "domain": "统计学",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            },
+            {
+              "term": "confidence interval",
+              "meaning": "用于估计参数真实值范围的区间",
+              "domain": "统计学",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            },
+            {
+              "term": "decomposition",
+              "meaning": "分解",
+              "domain": "科研",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            }
+          ],
+          "ok": true,
+          "seconds": 1.582
+        }
+      ],
+      "warmup": {
+        "seconds": 4.96,
+        "output": "信号稳定。"
+      },
+      "median_seconds": {
+        "translation": 0.45,
+        "analysis": 3.092,
+        "terms": 1.581
+      }
+    }
+  ],
+  "limitation": "Synthetic smoke comparison, not a blinded translation benchmark."
+}

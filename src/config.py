@@ -37,6 +37,7 @@ class AppConfig:
     preserve_clipboard: bool = True
     popup_pinned: bool = False
     max_chars: int = 3000
+    pdf_cleanup: bool = False
 
     @classmethod
     def load(cls) -> "AppConfig":

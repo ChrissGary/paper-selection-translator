@@ -1,0 +1,209 @@
+{
+  "created_utc": "2026-10-04T12:24:23.007771+00:00",
+  "ollama": {
+    "version": "0.32.6"
+  },
+  "repeats": 2,
+  "models": [
+    {
+      "model": "qwen3.5:9b",
+      "digest": "6488c96fa5faab64bb65cbd30d4289e20e6130ef535a93ef9a49f42eda893ea7",
+      "runs": [
+        {
+          "repeat": 1,
+          "mode": "translation",
+          "case": "negation",
+          "source": "No significant difference was observed between the two groups; however, a small benefit cannot be excluded.",
+          "output": "两组间未观察到显著差异；然而，不能排除存在微小获益的可能性。",
+          "ok": true,
+          "seconds": 0.446
+        },
+        {
+          "repeat": 1,
+          "mode": "translation",
+          "case": "association",
+          "source": "Higher biomarker levels were associated with mortality, but this observational study does not establish causality.",
+          "output": "较高的生物标志物水平与死亡率相关，但这项观察性研究并未确立因果关系。",
+          "ok": true,
+          "seconds": 0.469
+        },
+        {
+          "repeat": 1,
+          "mode": "translation",
+          "case": "numbers",
+          "source": "The signal was sampled at 250 Hz for 12 s; the threshold was 0.05 mV, not 0.5 mV.",
+          "output": "信号以 250 Hz 的采样率采集了 12 秒；阈值为 0.05 mV，而非 0.5 mV。",
+          "ok": true,
+          "seconds": 0.657
+        },
+        {
+          "repeat": 1,
+          "mode": "translation",
+          "case": "methods",
+          "source": "Blind source separation recovered three components from the noisy signal without using the ground-truth frequency curves.",
+          "output": "盲源分离在未使用真实频率曲线的前提下，从含噪信号中恢复出了三个分量。",
+          "ok": true,
+          "seconds": 0.495
+        },
+        {
+          "repeat": 1,
+          "mode": "analysis",
+          "case": "qualification",
+          "source": "Although the model improved sensitivity in the validation cohort, its specificity remained unchanged, suggesting that external validation is still required.",
+          "output": "译文：尽管该模型在验证队列中提高了敏感性，但其特异性保持不变，这表明仍需要进行外部验证。\n主干：suggesting (谓语) ... external validation is still required (宾语从句)\n从句层级：1. Although the model improved sensitivity in the validation cohort, its specificity remained unchanged:；2. - Although: 引导让步状语，修饰整个主句内容。；3. - subject: 'the model'（主语）。；4. - predicate/verb phrase: 'improved...; remained...' (并列谓语)。\n- object/complement details:\n  - 'sensitivity in the validation cohort': improved 的宾语及状语，说明提高的具体指标和范围。；5. logic\n逻辑关系：让步关系：前半句承认模型在‘敏感性’上的改进（正面结果），后半句指出其在‘特异性’上无变化（负面/中性结果）。这种对比构成了结论的基础——因为存在未解决的缺陷（特异性不变），所以必须采取进一步行动（外部验证）。\n因果推断：'suggesting that...' 引导的从句是基于前述事实推导出的推论，而非绝对真理。\n阅读顺序：1. Although (让步标记) -> 2. model improved sensitivity... (承认的优点) -> 3. its specificity remained unchanged (存在的不足/转折点) -> 4. suggesting that external validation is still required (基于不足的结论)。\n关键术语：sensitivity: 敏感性，指模型正确识别阳性病例的能力（本句中已提高）。；specificity: 特异性，指模型排除阴性病例的能力（本句中指出未发生变化）。；external validation: 外部验证，指在独立的新数据集上测试模型的泛化能力。",
+          "ok": true,
+          "seconds": 4.225
+        },
+        {
+          "repeat": 1,
+          "mode": "analysis",
+          "case": "uncertainty",
+          "source": "The association, which persisted after adjustment for age and sex, should be interpreted cautiously because residual confounding cannot be excluded.",
+          "output": "译文：这种关联在调整了年龄和性别后仍然存在，但应谨慎解读，因为不能排除残余混杂因素。\n主干：The association ... should be interpreted cautiously (主语：association；谓语：should be interpreted；宾语/补语：cautiously)\n从句层级：1. which persisted after adjustment for age and sex: 定语从句，修饰 'the association'，说明该关联在控制年龄和性别后依然存在的状态。；2. because residual confounding cannot be excluded: 原因状语从句，解释为何需要谨慎解读（即存在无法排除的残留混杂因素）。\n逻辑关系：转折与因果：前半句陈述事实（调整变量后关联仍存在），后半句通过 'because' 引出限制条件或潜在风险（不能排除混杂），从而推导出结论（应谨慎解读）；这是一种‘尽管...但是...'的逻辑结构，强调证据的局限性。\n阅读顺序：先读主句核心观点 (association should be interpreted cautiously)，再理解定语从句修饰的主语特征 (persisted after adjustment...)，最后分析原因状语从句解释为何要谨慎 (because residual confounding cannot be excluded)。\n关键术语：residual confounding: 残留混杂因素（指在统计调整中未能完全消除的干扰变量）。；adjustment for age and sex: 对年龄和性别的统计学调整。；interpreted cautiously: 谨慎解读（暗示结果可能不完全可靠或存在偏差风险）",
+          "ok": true,
+          "seconds": 3.629
+        },
+        {
+          "repeat": 1,
+          "mode": "terms",
+          "case": "terminology",
+          "source": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+          "output": [
+            {
+              "term": "Blind source separation",
+              "meaning": "盲源分离，一种在不了解信号来源统计特性的情况下将混合信号分解为独立成分的技术。",
+              "domain": "统计学",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            },
+            {
+              "term": "signal decomposition",
+              "meaning": "信号分解，指将一个复杂的复合信号拆解为若干个基本组成部分的过程。",
+              "domain": "信号处理",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            },
+            {
+              "term": "residual confounding",
+              "meaning": "残余混杂，指在统计分析或模型调整后仍未被完全消除的干扰因素对结果的影响。",
+              "domain": "流行病学",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            },
+            {
+              "term": "confidence interval",
+              "meaning": "置信区间，用于估计参数真实值可能存在的范围及其可靠程度的统计指标。",
+              "domain": "统计学",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            }
+          ],
+          "ok": true,
+          "seconds": 2.25
+        },
+        {
+          "repeat": 2,
+          "mode": "translation",
+          "case": "negation",
+          "source": "No significant difference was observed between the two groups; however, a small benefit cannot be excluded.",
+          "output": "两组间未观察到显著差异；然而，不能排除存在微小获益的可能性。",
+          "ok": true,
+          "seconds": 0.483
+        },
+        {
+          "repeat": 2,
+          "mode": "translation",
+          "case": "association",
+          "source": "Higher biomarker levels were associated with mortality, but this observational study does not establish causality.",
+          "output": "较高的生物标志物水平与死亡率相关，但这项观察性研究并未确立因果关系。",
+          "ok": true,
+          "seconds": 0.458
+        },
+        {
+          "repeat": 2,
+          "mode": "translation",
+          "case": "numbers",
+          "source": "The signal was sampled at 250 Hz for 12 s; the threshold was 0.05 mV, not 0.5 mV.",
+          "output": "信号以 250 Hz 的采样率采集了 12 秒；阈值为 0.05 mV，而非 0.5 mV。",
+          "ok": true,
+          "seconds": 0.647
+        },
+        {
+          "repeat": 2,
+          "mode": "translation",
+          "case": "methods",
+          "source": "Blind source separation recovered three components from the noisy signal without using the ground-truth frequency curves.",
+          "output": "盲源分离在未使用真实频率曲线的前提下，从含噪信号中恢复出了三个分量。",
+          "ok": true,
+          "seconds": 0.503
+        },
+        {
+          "repeat": 2,
+          "mode": "analysis",
+          "case": "qualification",
+          "source": "Although the model improved sensitivity in the validation cohort, its specificity remained unchanged, suggesting that external validation is still required.",
+          "output": "译文：尽管该模型在验证队列中提高了敏感性，但其特异性保持不变，这表明仍需要进行外部验证。\n主干：suggesting (谓语) ... external validation is still required (宾语从句)\n从句层级：1. Although the model improved sensitivity in the validation cohort, its specificity remained unchanged:；2. - Although: 引导让步状语，修饰整个主句内容。；3. - subject: 'the model'（主语）。；4. - predicate/verb phrase: 'improved...; remained...' (并列谓语)。\n- object/complement details:\n  - 'sensitivity in the validation cohort': improved 的宾语及状语，说明提高的具体指标和范围。；5. logic\n逻辑关系：让步关系：前半句承认模型在‘敏感性’上的改进（正面结果），后半句指出其在‘特异性’上无变化（负面/中性结果）。这种对比构成了结论的基础——因为存在未解决的缺陷（特异性不变），所以必须采取进一步行动（外部验证）。\n因果推断：'suggesting that...' 引导的从句是基于前述事实推导出的推论，而非绝对真理。\n阅读顺序：1. Although (让步标记) -> 2. model improved sensitivity... (承认的优点) -> 3. its specificity remained unchanged (存在的不足/转折点) -> 4. suggesting that external validation is still required (基于不足的结论)。\n关键术语：sensitivity: 敏感性，指模型正确识别阳性病例的能力（本句中已提高）。；specificity: 特异性，指模型排除阴性病例的能力（本句中指出未发生变化）。；external validation: 外部验证，指在独立的新数据集上测试模型的泛化能力。",
+          "ok": true,
+          "seconds": 4.207
+        },
+        {
+          "repeat": 2,
+          "mode": "analysis",
+          "case": "uncertainty",
+          "source": "The association, which persisted after adjustment for age and sex, should be interpreted cautiously because residual confounding cannot be excluded.",
+          "output": "译文：这种关联在调整了年龄和性别后仍然存在，但应谨慎解读，因为不能排除残余混杂因素。\n主干：The association ... should be interpreted cautiously (主语：association；谓语：should be interpreted；宾语/补语：cautiously)\n从句层级：1. which persisted after adjustment for age and sex: 定语从句，修饰 'the association'，说明该关联在控制年龄和性别后依然存在的状态。；2. because residual confounding cannot be excluded: 原因状语从句，解释为何需要谨慎解读（即存在无法排除的残留混杂因素）。\n逻辑关系：转折与因果：前半句陈述事实（调整变量后关联仍存在），后半句通过 'because' 引出限制条件或潜在风险（不能排除混杂），从而推导出结论（应谨慎解读）；这是一种‘尽管...但是...'的逻辑结构，强调证据的局限性。\n阅读顺序：先读主句核心观点 (association should be interpreted cautiously)，再理解定语从句修饰的主语特征 (persisted after adjustment...)，最后分析原因状语从句解释为何要谨慎 (because residual confounding cannot be excluded)。\n关键术语：residual confounding: 残留混杂因素（指在统计调整中未能完全消除的干扰变量）。；adjustment for age and sex: 对年龄和性别的统计学调整。；interpreted cautiously: 谨慎解读（暗示结果可能不完全可靠或存在偏差风险）",
+          "ok": true,
+          "seconds": 3.634
+        },
+        {
+          "repeat": 2,
+          "mode": "terms",
+          "case": "terminology",
+          "source": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+          "output": [
+            {
+              "term": "Blind source separation",
+              "meaning": "盲源分离，一种在不了解信号来源统计特性的情况下将混合信号分解为独立成分的技术。",
+              "domain": "统计学",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            },
+            {
+              "term": "signal decomposition",
+              "meaning": "信号分解，指将一个复杂的复合信号拆解为若干个基本组成部分的过程。",
+              "domain": "信号处理",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            },
+            {
+              "term": "residual confounding",
+              "meaning": "残余混杂，指在统计分析或模型调整后仍未被完全消除的干扰因素对结果的影响。",
+              "domain": "流行病学",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            },
+            {
+              "term": "confidence interval",
+              "meaning": "置信区间，用于估计参数真实值可能存在的范围及其可靠程度的统计指标。",
+              "domain": "统计学",
+              "context": "Blind source separation improves signal decomposition, but residual confounding and the confidence interval require careful interpretation.",
+              "notes": "自动识别候选，请结合原文核对释义。"
+            }
+          ],
+          "ok": true,
+          "seconds": 2.319
+        }
+      ],
+      "warmup": {
+        "seconds": 22.775,
+        "output": "信号稳定。"
+      },
+      "median_seconds": {
+        "translation": 0.489,
+        "analysis": 3.92,
+        "terms": 2.284
+      }
+    }
+  ],
+  "limitation": "Synthetic smoke comparison, not a blinded translation benchmark."
+}

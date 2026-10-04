@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import json
 import re
+import time
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass
 
 import requests
@@ -19,8 +22,13 @@ class TranslationResult:
 
 class GoogleTranslator:
     endpoint = "https://translate.googleapis.com/translate_a/single"
+    _retry_at = 0.0
+    _lock = threading.Lock()
 
     def translate(self, text: str, target: str) -> TranslationResult:
+        with self._lock:
+            if time.monotonic() < self._retry_at:
+                raise TranslationError("Google 翻译正在限流冷却，请稍后重试")
         try:
             response = requests.get(
                 self.endpoint,
@@ -33,6 +41,14 @@ class GoogleTranslator:
                 },
                 timeout=(4, 15),
             )
+            if response.status_code == 429:
+                try:
+                    delay = float(response.headers.get("Retry-After", "120"))
+                except (TypeError, ValueError):
+                    delay = 120
+                with self._lock:
+                    type(self)._retry_at = time.monotonic() + max(120, min(delay, 3600))
+                raise TranslationError("Google 翻译请求受限（HTTP 429），已暂缓在线请求")
             response.raise_for_status()
             payload = response.json()
             translated = "".join(
@@ -42,8 +58,16 @@ class GoogleTranslator:
                 raise TranslationError("翻译服务没有返回内容")
             detected = payload[2] if len(payload) > 2 and payload[2] else "auto"
             return TranslationResult(translated, detected)
+        except requests.exceptions.ProxyError as exc:
+            raise TranslationError("无法连接系统代理，请检查代理软件是否运行") from exc
+        except requests.exceptions.SSLError as exc:
+            raise TranslationError("翻译服务的安全证书验证失败，请检查系统时间或代理证书") from exc
+        except requests.Timeout as exc:
+            raise TranslationError("Google 翻译连接超时，请检查代理连接") from exc
+        except requests.HTTPError as exc:
+            raise TranslationError(f"Google 翻译服务返回 HTTP {exc.response.status_code}") from exc
         except requests.RequestException as exc:
-            raise TranslationError("无法连接在线翻译服务，请检查网络") from exc
+            raise TranslationError("无法连接 Google 翻译，请检查系统代理或网络") from exc
         except (ValueError, IndexError, TypeError) as exc:
             raise TranslationError("翻译服务返回了无法识别的数据") from exc
 
@@ -66,13 +90,16 @@ class OllamaTranslator:
                 json={
                     "model": self.model,
                     "stream": False,
+                    "think": False,
+                    "keep_alive": "10m",
                     "messages": [
                         {"role": "system", "content": prompt},
                         {"role": "user", "content": text},
                     ],
-                    "options": {"temperature": 0.1},
+                    "options": {"temperature": 0.1, "num_ctx": 4096},
                 },
                 timeout=(4, 90),
+                proxies={"http": "", "https": ""},
             )
             if response.status_code == 404:
                 raise TranslationError(
@@ -83,12 +110,46 @@ class OllamaTranslator:
             if not translated:
                 raise TranslationError("本地模型没有返回翻译内容")
             return TranslationResult(translated, "auto")
-        except requests.ConnectionError as exc:
-            raise TranslationError("Ollama 未运行，请先启动 Ollama") from exc
         except requests.Timeout as exc:
             raise TranslationError("本地模型响应超时，请尝试更小的模型") from exc
+        except requests.ConnectionError as exc:
+            raise TranslationError("Ollama 未运行，请先启动 Ollama") from exc
         except requests.RequestException as exc:
             raise TranslationError("本地翻译请求失败") from exc
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise TranslationError("本地模型返回了无法识别的数据") from exc
+
+
+class OnlineTranslator:
+    """Keep cloud failure distinct; use the already configured local model as backup."""
+
+    _cache = OrderedDict()
+    _lock = threading.Lock()
+
+    def __init__(self, model: str = "qwen3:14b") -> None:
+        self.model = model
+
+    def translate(self, text: str, target: str) -> TranslationResult:
+        key = (text, target, self.model)
+        with self._lock:
+            cached = self._cache.get(key)
+            if cached and time.monotonic() - cached[0] < 300:
+                self._cache.move_to_end(key)
+                return cached[1]
+        try:
+            result = GoogleTranslator().translate(text, target)
+        except TranslationError as online_error:
+            try:
+                local = OllamaTranslator(self.model).translate(text, target)
+                result = TranslationResult(local.text, "本地备用翻译")
+            except TranslationError as local_error:
+                raise TranslationError(f"{online_error}\n本地备用也未完成：{local_error}") from local_error
+        with self._lock:
+            self._cache[key] = (time.monotonic(), result)
+            self._cache.move_to_end(key)
+            while len(self._cache) > 128:
+                self._cache.popitem(last=False)
+        return result
 
 
 class AcademicTranslator:
@@ -189,7 +250,7 @@ class AcademicTranslator:
         return self._basic_sentence_analysis(text, target)
 
     def _basic_sentence_analysis(self, text: str, target: str) -> TranslationResult:
-        translated = GoogleTranslator().translate(text, target)
+        translated = OnlineTranslator(self.ollama_model).translate(text, target)
         translated_text = self._repair_translation(text, translated.text, target)
         structure = self._structure_hint(text)
         expressions = self._expression_hint(text)
@@ -199,6 +260,8 @@ class AcademicTranslator:
             f"关键表达：{expressions}"
         )
         label = "论文精读（基础回退）" if self.deep_analysis and self._needs_deep_analysis(text) else "论文精读"
+        if translated.detected_language == "本地备用翻译":
+            label += " · 本地备用"
         return TranslationResult(output, label)
 
     @staticmethod
@@ -237,12 +300,22 @@ key_terms 最多三个，每项格式为“英文：结合本句的中文含义�
                     "options": {"temperature": 0, "num_ctx": 4096},
                 },
                 timeout=(2, 90),
+                proxies={"http": "", "https": ""},
             )
             if response.status_code == 404:
                 raise TranslationError(f"未找到本地模型 {self.ollama_model}")
             response.raise_for_status()
             content = response.json().get("message", {}).get("content", "")
             payload = json.loads(content)
+            if not isinstance(payload, dict):
+                raise TranslationError("本地模型返回的分析不是 JSON 对象")
+            for key in ("translation", "main_clause", "logic", "reading_order"):
+                if key in payload and not isinstance(payload[key], str):
+                    raise TranslationError(f"本地模型返回的 {key} 字段格式错误")
+            for key in ("clause_layers", "key_terms"):
+                items = payload.get(key, [])
+                if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
+                    raise TranslationError(f"本地模型返回的 {key} 字段格式错误")
             translation = str(payload.get("translation", "")).strip()
             main_clause = str(payload.get("main_clause", "")).strip()
             if not translation or not main_clause:
@@ -263,11 +336,11 @@ key_terms 最多三个，每项格式为“英文：结合本句的中文含义�
                 f"关键术语：{terms_text}"
             )
             return TranslationResult(output, f"本地深度分析 · {self.ollama_model}")
-        except requests.ConnectionError as exc:
-            raise TranslationError("Ollama 未运行") from exc
         except requests.Timeout as exc:
             raise TranslationError("本地模型分析超时") from exc
-        except (requests.RequestException, ValueError, TypeError, json.JSONDecodeError) as exc:
+        except requests.ConnectionError as exc:
+            raise TranslationError("Ollama 未运行") from exc
+        except (requests.RequestException, ValueError, TypeError, AttributeError) as exc:
             raise TranslationError("本地模型分析失败") from exc
 
     def _repair_translation(self, source: str, translated: str, target: str) -> str:
@@ -297,16 +370,20 @@ key_terms 最多三个，每项格式为“英文：结合本句的中文含义�
             output = f"核心义：{core}\n词性用法：{part}\n阅读提示：{tip}"
             return TranslationResult(output, "论文术语库")
 
-        core = GoogleTranslator().translate(text, target).text
+        core_result = OnlineTranslator(self.ollama_model).translate(text, target)
+        core = core_result.text
+        label = "论文精读 · 本地备用" if core_result.detected_language == "本地备用翻译" else "论文精读"
         if not re.fullmatch(r"[a-z][a-z-]*", cleaned):
             output = (
                 f"核心义：{core}\n"
                 "词性用法：这是一个短语，阅读时应作为整体理解。\n"
                 "阅读提示：结合所在句子的研究对象和修饰关系确认具体含义，避免逐词拆译。"
             )
-            return TranslationResult(output, "论文精读")
+            return TranslationResult(output, label)
 
-        dictionary = self._dictionary_entry(cleaned, target)
+        # When online translation is unavailable, do not delay the local result
+        # with another optional online lookup and a second model request.
+        dictionary = None if core_result.detected_language == "本地备用翻译" else self._dictionary_entry(cleaned, target)
         if dictionary:
             phonetic, part, definition_en, definition_zh = dictionary
             phonetic_text = f" /{phonetic.strip('/')}/" if phonetic else ""
@@ -321,7 +398,7 @@ key_terms 最多三个，每项格式为“英文：结合本句的中文含义�
                 "词性用法：词典未返回可靠词性，请结合原句判断。\n"
                 "阅读提示：专业术语的具体含义可能随学科变化，优先参考上下文。"
             )
-        return TranslationResult(output, "论文精读")
+        return TranslationResult(output, label)
 
     def _dictionary_entry(
         self, word: str, target: str
@@ -346,7 +423,7 @@ key_terms 最多三个，每项格式为“英文：结合本句的中文含义�
             definition_en = meaning["definitions"][0].get("definition", "").strip()
             if not definition_en:
                 return None
-            definition_zh = GoogleTranslator().translate(definition_en, target).text
+            definition_zh = OnlineTranslator(self.ollama_model).translate(definition_en, target).text
             part_names = {
                 "noun": "名词",
                 "verb": "动词",
@@ -358,7 +435,7 @@ key_terms 最多三个，每项格式为“英文：结合本句的中文含义�
             raw_part = meaning.get("partOfSpeech", "")
             part = part_names.get(raw_part, raw_part or "词性未标注")
             return phonetic, part, definition_en, definition_zh
-        except (requests.RequestException, ValueError, IndexError, TypeError):
+        except (TranslationError, requests.RequestException, ValueError, IndexError, TypeError):
             return None
 
     @staticmethod
@@ -396,4 +473,4 @@ def build_translator(engine: str, ollama_model: str, deep_analysis: bool = True)
         return AcademicTranslator(ollama_model, deep_analysis)
     if engine == "ollama":
         return OllamaTranslator(ollama_model)
-    return GoogleTranslator()
+    return OnlineTranslator(ollama_model)

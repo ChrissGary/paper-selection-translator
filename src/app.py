@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import os
+import sys
 import queue
 import subprocess
 import threading
 import time
 import tkinter as tk
+from dataclasses import replace
 from tkinter import messagebox, ttk
 
 import pystray
@@ -17,6 +19,9 @@ from .config import CONFIG_PATH, AppConfig, LANGUAGES, load_history, save_histor
 from .ollama_runtime import find_ollama_executable, ollama_models_directory
 from .selection import SelectionWatcher
 from .translator import TranslationError, build_translator
+from .term_window import TermWindow
+from .term_extraction import extract_terms
+from .reading import bilingual_text, filter_history, prepare_source
 from .windowing import cursor_position, enable_per_monitor_dpi_awareness, monitor_work_area
 
 
@@ -40,19 +45,16 @@ class SelectionTranslatorApp:
         self.root = tk.Tk()
         self.root.withdraw()
         self.root.title("划词翻译")
-        self.root.geometry("680x620")
-        self.root.minsize(620, 540)
+        self.root.geometry("700x700")
+        self.root.minsize(650, 680)
         self.root.configure(bg=BG)
         self.root.protocol("WM_DELETE_WINDOW", self.hide_settings)
 
         self.first_run = not CONFIG_PATH.exists()
         self.config = AppConfig.load()
-        if self.config.engine == "google" or self.config.academic_mode_version < 1:
+        if self.config.academic_mode_version < 1:
             self.config.engine = "academic"
             self.config.academic_mode_version = 1
-            self.config.save()
-        if self.config.ollama_model == "qwen2.5:3b":
-            self.config.ollama_model = "qwen3:14b"
             self.config.save()
         if self.config.popup_pinned:
             self.config.popup_pinned = False
@@ -62,16 +64,20 @@ class SelectionTranslatorApp:
         self.request_id = 0
         self.current_source = ""
         self.current_translation = ""
+        self.active_config = replace(self.config)
+        self.term_candidates = []
+        self.term_status = '划词翻译后自动识别句中术语'
         self._drag_origin: tuple[int, int] | None = None
         self._tray: pystray.Icon | None = None
         self._ollama_process: subprocess.Popen | None = None
+        self.terms = TermWindow(self)
 
         self._configure_styles()
         self._build_popup()
         self._build_settings()
         self.watcher = SelectionWatcher(
             on_selection=lambda text, pos: self.events.put(("selection", text, pos)),
-            should_auto_capture=lambda: self.config.auto_translate,
+            should_auto_capture=lambda: self.config.auto_translate and not self.terms.busy(),
             preserve_clipboard=lambda: self.config.preserve_clipboard,
         )
         self.watcher.start()
@@ -216,7 +222,19 @@ class SelectionTranslatorApp:
         )
         self.status_label.pack(side="left", fill="x", expand=True, padx=3)
         self._popup_button(footer, "设置", self.show_settings).pack(side="right", padx=(6, 0))
-        self._popup_button(footer, "复制", self.copy_translation, primary=True).pack(side="right")
+        self._popup_button(footer, "收藏术语", self.terms.collect).pack(side="right", padx=6)
+        self.term_button = self._popup_button(footer, "句中术语", self.terms.show_candidates)
+        self.term_button.pack(side="right", padx=3)
+        copy_button = tk.Menubutton(
+            footer, text="复制", bg=ACCENT, fg="#ffffff",
+            activebackground=ACCENT_HOVER, activeforeground="#ffffff",
+            font=("Microsoft YaHei UI", 8), padx=13, pady=5, relief="flat",
+        )
+        copy_menu = tk.Menu(copy_button, tearoff=False)
+        copy_menu.add_command(label="译文与解析", command=self.copy_translation)
+        copy_menu.add_command(label="原文 + 译文与解析", command=self.copy_bilingual)
+        copy_button.configure(menu=copy_menu)
+        copy_button.pack(side="right")
 
     def _make_text(
         self,
@@ -268,6 +286,7 @@ class SelectionTranslatorApp:
         title_row.pack(fill="x", pady=(0, 20))
         tk.Frame(title_row, bg=ACCENT, width=4, height=36).pack(side="left", padx=(0, 12))
         ttk.Label(title_row, text="论文划词翻译", style="Title.TLabel").pack(side="left")
+        self._settings_button(title_row, "专业术语库", self.terms.show).pack(side="right")
 
         notebook = ttk.Notebook(container)
         notebook.pack(fill="both", expand=True)
@@ -331,7 +350,7 @@ class SelectionTranslatorApp:
         model_row.pack(fill="x", pady=5)
         tk.Label(
             model_row,
-            text="长句模型",
+            text="本地模型",
             width=11,
             anchor="w",
             bg=PANEL,
@@ -339,9 +358,11 @@ class SelectionTranslatorApp:
             font=("Microsoft YaHei UI", 10),
         ).pack(side="left")
         self.model_var = tk.StringVar(value=self.config.ollama_model)
-        self.model_entry = ttk.Entry(model_row, textvariable=self.model_var)
+        self.model_entry = ttk.Combobox(model_row, textvariable=self.model_var,
+                                        values=[self.config.ollama_model])
         self.model_entry.pack(side="left", fill="x", expand=True)
         self.model_entry.bind("<FocusOut>", lambda _event: self._check_local_model_status())
+        self.model_entry.bind("<<ComboboxSelected>>", lambda _event: self._check_local_model_status())
 
         model_status = tk.Frame(settings_tab, bg=FIELD, height=36, highlightthickness=1, highlightbackground=BORDER)
         model_status.pack(fill="x", pady=(9, 17))
@@ -382,6 +403,8 @@ class SelectionTranslatorApp:
             "长难句启用本地深度分析（单词仍即时翻译）",
             self.deep_analysis_var,
         ).pack(anchor="w", pady=6)
+        self.pdf_cleanup_var = tk.BooleanVar(value=self.config.pdf_cleanup)
+        self._checkbox(settings_tab, "整理 PDF 段内断行", self.pdf_cleanup_var).pack(anchor="w", pady=6)
 
         action_row = tk.Frame(settings_tab, bg=PANEL)
         action_row.pack(fill="x", side="bottom", pady=(18, 0))
@@ -398,6 +421,12 @@ class SelectionTranslatorApp:
             font=("Microsoft YaHei UI", 9),
         ).pack(side="left")
         self._settings_button(history_toolbar, "清空", self.clear_history, compact=True).pack(side="right")
+        history_search = tk.Frame(history_tab, bg=PANEL)
+        history_search.pack(fill="x", pady=(0, 10))
+        tk.Label(history_search, text="搜索", bg=PANEL, fg=MUTED).pack(side="left", padx=(0, 8))
+        self.history_query = tk.StringVar()
+        ttk.Entry(history_search, textvariable=self.history_query).pack(side="left", fill="x", expand=True)
+        self.history_query.trace_add("write", lambda *_: self._refresh_history())
         history_body = tk.Frame(history_tab, bg=PANEL)
         history_body.pack(fill="both", expand=True)
         self.history_list = tk.Listbox(
@@ -491,8 +520,8 @@ class SelectionTranslatorApp:
         )
 
     def _sync_model_state(self) -> None:
-        state = "disabled" if self.engine_var.get() == "快速翻译" else "normal"
-        self.model_entry.configure(state=state)
+        # 快速翻译也用本地模型作故障备用，不能禁用它的配置。
+        self.model_entry.configure(state="normal")
 
     def _on_engine_changed(self, _event=None) -> None:
         self._sync_model_state()
@@ -501,30 +530,27 @@ class SelectionTranslatorApp:
     def _check_local_model_status(self) -> None:
         if not hasattr(self, "model_status_label"):
             return
-        if self.engine_var.get() == "快速翻译":
-            self.model_status_bar.configure(bg=INFO)
-            self.model_status_label.configure(text="当前使用快速翻译", fg=INFO)
-            return
-
         model = self.model_var.get().strip() or "qwen3:14b"
         self.model_status_bar.configure(bg=INFO)
         self.model_status_label.configure(text="正在检查本地模型...", fg=MUTED)
 
         def run() -> None:
             try:
-                response = requests.get(OLLAMA_API, timeout=(1.5, 2.5))
+                response = requests.get(OLLAMA_API, timeout=(1.5, 2.5),
+                                        proxies={"http": "", "https": ""})
                 response.raise_for_status()
                 names = {
-                    str(value).lower()
+                    str(value)
                     for item in response.json().get("models", [])
                     for value in (item.get("name", ""), item.get("model", ""))
                     if value
                 }
-                if model.lower() in names:
+                self.events.put(("model_names", sorted(names)))
+                if model.lower() in {name.lower() for name in names}:
                     status = (f"本地模型已就绪 · {model}", ACCENT)
                 else:
                     status = (f"Ollama 已运行 · {model} 尚未就绪", INFO)
-            except (requests.RequestException, ValueError, TypeError):
+            except (requests.RequestException, ValueError, TypeError, AttributeError):
                 status = ("本地模型服务尚未就绪", MUTED)
             self.events.put(("model_status", model, *status))
 
@@ -533,7 +559,7 @@ class SelectionTranslatorApp:
     def _ensure_ollama_service(self) -> None:
         def run() -> None:
             try:
-                requests.get(OLLAMA_API, timeout=(0.8, 1.2)).raise_for_status()
+                requests.get(OLLAMA_API, timeout=(0.8, 1.2), proxies={"http": "", "https": ""}).raise_for_status()
                 self.events.put(("ollama_ready",))
                 return
             except requests.RequestException:
@@ -564,7 +590,7 @@ class SelectionTranslatorApp:
             for _attempt in range(24):
                 time.sleep(0.5)
                 try:
-                    requests.get(OLLAMA_API, timeout=(0.8, 1.2)).raise_for_status()
+                    requests.get(OLLAMA_API, timeout=(0.8, 1.2), proxies={"http": "", "https": ""}).raise_for_status()
                     self.events.put(("ollama_ready",))
                     return
                 except requests.RequestException:
@@ -587,13 +613,7 @@ class SelectionTranslatorApp:
         return "简体中文"
 
     def save_settings(self) -> None:
-        self.config.target_language = LANGUAGES.get(self.target_var.get(), "zh-CN")
-        self.config.engine = self._selected_engine()
-        self.config.ollama_model = self.model_var.get().strip() or "qwen3:14b"
-        self.config.auto_translate = self.auto_var.get()
-        self.config.preserve_clipboard = self.clipboard_var.get()
-        self.config.deep_analysis = self.deep_analysis_var.get()
-        self.config.save()
+        self.save_settings_silently()
         self.status_label.configure(text="设置已保存", fg=MUTED)
         self._check_local_model_status()
         messagebox.showinfo("划词翻译", "设置已保存。", parent=self.root)
@@ -610,14 +630,23 @@ class SelectionTranslatorApp:
         self.config.auto_translate = self.auto_var.get()
         self.config.preserve_clipboard = self.clipboard_var.get()
         self.config.deep_analysis = self.deep_analysis_var.get()
+        self.config.pdf_cleanup = self.pdf_cleanup_var.get()
         self.config.save()
 
     def translate_text(self, text: str, position: tuple[int, int]) -> None:
-        text = text.strip()
+        try:
+            text = prepare_source(text, cleanup=self.config.pdf_cleanup,
+                                  max_chars=self.config.max_chars)
+        except ValueError as exc:
+            messagebox.showwarning("原文过长", str(exc), parent=self.root)
+            return
         if not text:
             return
-        if len(text) > self.config.max_chars:
-            text = text[: self.config.max_chars]
+        # 后台线程只读本次快照，防止用户改设置后结果与历史元数据错配。
+        config = self.active_config = replace(self.config)
+        self.term_candidates = []
+        self.term_status = '正在本地识别术语…'
+        self.term_button.configure(text='句中术语…')
         cached = self._cached_deep_analysis(text)
         if cached:
             self.current_source = text
@@ -628,6 +657,7 @@ class SelectionTranslatorApp:
             self.popup_title.configure(text="论文精读")
             self.status_label.configure(text="本地分析缓存", fg=MUTED)
             self._place_popup(position)
+            self._extract_current_terms()
             return
         self.current_source = text
         self.current_translation = ""
@@ -648,13 +678,13 @@ class SelectionTranslatorApp:
 
         def run() -> None:
             translator = build_translator(
-                self.config.engine,
-                self.config.ollama_model,
-                self.config.deep_analysis,
+                config.engine,
+                config.ollama_model,
+                config.deep_analysis,
             )
             started = time.monotonic()
             try:
-                result = translator.translate(text, self.config.target_language)
+                result = translator.translate(text, config.target_language)
                 self.events.put(
                     (
                         "result",
@@ -684,6 +714,7 @@ class SelectionTranslatorApp:
         for item in reversed(self.history[-100:]):
             if (
                 item.get("source") == text
+                and item.get("target") == self.config.target_language
                 and item.get("model") == self.config.ollama_model
                 and str(item.get("mode", "")).startswith("本地深度分析")
             ):
@@ -706,6 +737,16 @@ class SelectionTranslatorApp:
                     if request_id == self.request_id:
                         self._set_text(self.result_text, message)
                         self.status_label.configure(text="翻译未完成", fg=ERROR)
+                        self._extract_current_terms()
+                elif event[0] == 'terms':
+                    _, request_id, rows, status = event
+                    if request_id == self.request_id:
+                        self.term_candidates = rows
+                        self.term_status = status
+                        self.term_button.configure(text=f'句中术语 ({len(rows)})')
+                        self.terms.refresh_candidates()
+                elif event[0] == "model_names":
+                    self.model_entry.configure(values=event[1])
                 elif event[0] == "model_status":
                     _, model, message, color = event
                     if model == (self.model_var.get().strip() or "qwen3:14b"):
@@ -730,13 +771,22 @@ class SelectionTranslatorApp:
             {
                 "source": self.current_source,
                 "translation": translated,
-                "target": self.config.target_language,
+                "target": self.active_config.target_language,
                 "mode": detected,
-                "model": self.config.ollama_model if detected.startswith("本地深度分析") else "",
+                "model": self.active_config.ollama_model,
             }
         )
+        self.history = self.history[-100:]
         save_history(self.history)
         self._refresh_history()
+        self._extract_current_terms()
+
+    def _extract_current_terms(self):
+        request_id, source, model = self.request_id, self.current_source, self.active_config.ollama_model
+        def run():
+            rows, status = extract_terms(source, model)
+            self.events.put(('terms', request_id, rows, status))
+        threading.Thread(target=run, daemon=True).start()
 
     def _set_text(self, widget: tk.Text, value: str) -> None:
         widget.configure(state="normal")
@@ -780,6 +830,11 @@ class SelectionTranslatorApp:
             set_text(self.current_translation)
             self.status_label.configure(text="译文已复制", fg=ACCENT)
 
+    def copy_bilingual(self) -> None:
+        if self.current_source and self.current_translation:
+            set_text(bilingual_text(self.current_source, self.current_translation))
+            self.status_label.configure(text="双语内容已复制", fg=ACCENT)
+
     def _begin_drag(self, event: tk.Event) -> None:
         self._drag_origin = (event.x_root - self.popup.winfo_x(), event.y_root - self.popup.winfo_y())
 
@@ -800,7 +855,8 @@ class SelectionTranslatorApp:
         if not hasattr(self, "history_list"):
             return
         self.history_list.delete(0, "end")
-        for item in reversed(self.history[-100:]):
+        self.visible_history = filter_history(self.history, self.history_query.get())
+        for item in self.visible_history:
             source = item.get("source", "").replace("\n", " ")
             translated = item.get("translation", "").replace("\n", " ")
             self.history_list.insert("end", f"{source[:42]}  →  {translated[:54]}")
@@ -809,9 +865,18 @@ class SelectionTranslatorApp:
         selected = self.history_list.curselection()
         if not selected:
             return
-        item = list(reversed(self.history[-100:]))[selected[0]]
+        item = self.visible_history[selected[0]]
+        self.active_config = replace(
+            self.config, target_language=item.get("target", self.config.target_language),
+            ollama_model=item.get("model") or self.config.ollama_model,
+        )
         self.current_source = item.get("source", "")
         self.current_translation = item.get("translation", "")
+        self.request_id += 1
+        self.term_candidates = []
+        self.term_status = '正在本地识别术语…'
+        self.term_button.configure(text='句中术语…')
+        self._extract_current_terms()
         self._set_text(self.source_text, self.current_source)
         self._set_text(self.result_text, self.current_translation)
         self.status_label.configure(text="历史记录", fg=MUTED)
@@ -833,6 +898,10 @@ class SelectionTranslatorApp:
         draw.line((17, 45, 47, 45), fill="white", width=4)
 
         menu = pystray.Menu(
+            pystray.MenuItem(
+                "专业术语库",
+                lambda _icon, _item: self.root.after(0, self.terms.show),
+            ),
             pystray.MenuItem(
                 "立即翻译 Ctrl+Shift+T",
                 lambda _icon, _item: self.watcher.capture_now(),
@@ -873,4 +942,6 @@ class SelectionTranslatorApp:
 def main() -> None:
     enable_per_monitor_dpi_awareness()
     app = SelectionTranslatorApp()
+    if "--terms" in sys.argv:
+        app.root.after(250, app.terms.show)
     app.run()
